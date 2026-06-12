@@ -1,0 +1,34 @@
+name = "forma-media"
+main = "src/index.ts"
+compatibility_date = "2024-01-01"
+node_compat = true
+
+# ── Production (default) ─────────────────────────────────────────
+[vars]
+ALLOWED_ORIGIN = "https://forma.app"
+R2_PUBLIC_BASE_URL = "https://media.forma.app"
+
+[[r2_buckets]]
+binding = "R2_BUCKET"
+bucket_name = "forma-media-prod"
+
+# Deploy: wrangler deploy --env production
+[env.production]
+[env.production.vars]
+ALLOWED_ORIGIN = "https://forma.app"
+R2_PUBLIC_BASE_URL = "https://media.forma.app"
+
+[[env.production.r2_buckets]]
+binding = "R2_BUCKET"
+bucket_name = "forma-media-prod"
+
+# ── Local dev / preview ──────────────────────────────────────────
+# Run: wrangler dev --env preview
+[env.preview]
+[env.preview.vars]
+ALLOWED_ORIGIN = "http://localhost:5173"
+R2_PUBLIC_BASE_URL = "https://dev-media.forma.app"
+
+[[env.preview.r2_buckets]]
+binding = "R2_BUCKET"
+bucket_name = "forma-media-dev"

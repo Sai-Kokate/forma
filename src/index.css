@@ -1,0 +1,58 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #EEECFF;
+  --color-brand-100: #D5D0FF;
+  --color-brand-200: #ABA3FF;
+  --color-brand-300: #8176FF;
+  --color-brand-400: #7C72FF;
+  --color-brand-500: #6C63FF;
+  --color-brand-600: #5B51E8;
+  --color-brand-700: #4840C4;
+  --color-brand-800: #352FA0;
+  --color-brand-900: #22207C;
+
+  --color-surface-900: #0F0F14;
+  --color-surface-800: #17171F;
+  --color-surface-700: #1E1E2A;
+  --color-surface-600: #2A2A38;
+  --color-surface-500: #3A3A50;
+
+  --color-text-primary: #F0EFFF;
+  --color-text-secondary: #9999BB;
+  --color-text-muted: #5A5A7A;
+
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
+
+  --animate-slide-up: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-fade-in: fadeIn 0.2s ease-out;
+  --animate-pulse-soft: pulseSoft 2s ease-in-out infinite;
+
+  @keyframes slideUp {
+    from { transform: translateY(100%); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+  }
+  @keyframes pulseSoft {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: 0.6; }
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--color-surface-900);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+}
