@@ -11,10 +11,12 @@ const INTENSITIES: CardioIntensity[] = ['low', 'moderate', 'high', 'max']
 interface CardioEntrySheetProps {
   open: boolean
   onClose: () => void
+  sessionIdOverride?: string
 }
 
-export function CardioEntrySheet({ open, onClose }: CardioEntrySheetProps) {
-  const { sessionId } = useSessionStore()
+export function CardioEntrySheet({ open, onClose, sessionIdOverride }: CardioEntrySheetProps) {
+  const { sessionId: storeSessionId } = useSessionStore()
+  const sessionId = sessionIdOverride ?? storeSessionId
   const [cardioType, setCardioType] = useState<CardioType>('treadmill')
   const [duration, setDuration] = useState('')
   const [distance, setDistance] = useState('')

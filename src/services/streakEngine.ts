@@ -1,6 +1,56 @@
 import { db } from '@/db'
 import { format, subDays, differenceInCalendarDays } from 'date-fns'
 
+export interface SuggestionData {
+  activeProgramId: string | null
+  activeProgramName: string | null
+  suggestedSplitId: string | null
+  suggestedSplitLabel: string | null
+  suggestedTemplateId: string | null
+  lastSplitLabel: string | null
+  lastSessionDate: string | null
+}
+
+export async function getSuggestion(): Promise<SuggestionData> {
+  const activeProgram = await db.programs.where('isActive').equals(1).first()
+  if (!activeProgram) {
+    return { activeProgramId: null, activeProgramName: null, suggestedSplitId: null, suggestedSplitLabel: null, suggestedTemplateId: null, lastSplitLabel: null, lastSessionDate: null }
+  }
+
+  const splits = await db.programSplits.where('programId').equals(activeProgram.id).sortBy('displayOrder')
+  if (splits.length === 0) {
+    return { activeProgramId: activeProgram.id, activeProgramName: activeProgram.name, suggestedSplitId: null, suggestedSplitLabel: null, suggestedTemplateId: null, lastSplitLabel: null, lastSessionDate: null }
+  }
+
+  // Find last completed session for this program
+  const programSessions = await db.sessions
+    .where('programId').equals(activeProgram.id)
+    .filter(s => s.status === 'completed')
+    .toArray()
+  programSessions.sort((a, b) => b.sessionDate.localeCompare(a.sessionDate) || b.startedAt.localeCompare(a.startedAt))
+
+  const lastSession = programSessions[0] ?? null
+  let suggestedIndex = 0
+
+  if (lastSession?.programSplitId) {
+    const lastSplitIndex = splits.findIndex(s => s.id === lastSession.programSplitId)
+    if (lastSplitIndex >= 0) {
+      suggestedIndex = (lastSplitIndex + 1) % splits.length
+    }
+  }
+
+  const suggested = splits[suggestedIndex]
+  return {
+    activeProgramId: activeProgram.id,
+    activeProgramName: activeProgram.name,
+    suggestedSplitId: suggested.id,
+    suggestedSplitLabel: suggested.label,
+    suggestedTemplateId: suggested.defaultTemplateId,
+    lastSplitLabel: lastSession?.splitLabel ?? null,
+    lastSessionDate: lastSession?.sessionDate ?? null,
+  }
+}
+
 export interface StreakData {
   currentStreak: number
   longestStreak: number
@@ -16,7 +66,6 @@ export async function getStreakData(): Promise<StreakData> {
   const sessions = await db.sessions.where('status').equals('completed').sortBy('sessionDate')
   const today = new Date()
 
-  // Unique workout dates
   const workoutDates = new Set(sessions.map((s) => s.sessionDate))
 
   // Current streak
@@ -41,17 +90,7 @@ export async function getStreakData(): Promise<StreakData> {
   }
 
   // This week count
-  let thisWeekCount = 0
-  for (let i = 0; i < 7; i++) {
-    if (workoutDates.has(format(subDays(today, today.getDay() === 0 ? 6 - i : today.getDay() - 1 - i + (i > today.getDay() - 1 ? 7 : 0)), 'yyyy-MM-dd'))) {
-      thisWeekCount++
-    }
-  }
-  // Simpler: count sessions this week
-  thisWeekCount = sessions.filter((s) => {
-    const sd = new Date(s.sessionDate)
-    return differenceInCalendarDays(today, sd) < 7
-  }).length
+  const thisWeekCount = sessions.filter((s) => differenceInCalendarDays(today, new Date(s.sessionDate)) < 7).length
 
   // Last 7 days
   const last7Days = Array.from({ length: 7 }, (_, i) => {
@@ -59,14 +98,8 @@ export async function getStreakData(): Promise<StreakData> {
     return { date, worked: workoutDates.has(date) }
   })
 
-  // Suggested next split
-  const lastSession = sessions[sessions.length - 1]
-  const lastSplitLabel = lastSession?.splitLabel ?? null
-  let suggestedNext: string | null = null
-  if (lastSplitLabel) {
-    const map: Record<string, string> = { Push: 'Pull', Pull: 'Legs', Legs: 'Push', Upper: 'Lower', Lower: 'Upper' }
-    suggestedNext = map[lastSplitLabel] ?? null
-  }
+  // Suggestion from active program
+  const suggestion = await getSuggestion()
 
   // Days since start
   const firstSession = sessions[0]
@@ -78,8 +111,8 @@ export async function getStreakData(): Promise<StreakData> {
     thisWeekCount,
     totalWorkouts: sessions.length,
     last7Days,
-    lastSplitLabel,
-    suggestedNext,
+    lastSplitLabel: suggestion.lastSplitLabel,
+    suggestedNext: suggestion.suggestedSplitLabel,
     daysSinceStart,
   }
 }

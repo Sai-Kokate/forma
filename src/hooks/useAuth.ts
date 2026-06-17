@@ -22,7 +22,10 @@ export function useAuth() {
   const login = (email: string, password: string) =>
     supabase.auth.signInWithPassword({ email, password })
 
+  const signup = (email: string, password: string) =>
+    supabase.auth.signUp({ email, password })
+
   const logout = () => supabase.auth.signOut()
 
-  return { session, loading, login, logout }
+  return { session, loading, login, signup, logout }
 }

@@ -1,4 +1,6 @@
 import { db } from '@/db'
+import { queueSync } from './syncEngine'
+import { supabase } from '@/lib/supabase'
 import type { PersonalRecord, UUID } from '@/types'
 
 export interface PRResult {
@@ -16,11 +18,13 @@ function calculateEst1RM(weight: number, reps: number): number {
 }
 
 export async function checkPR(exerciseName: string, weightKg: number, reps: number, sessionId: UUID): Promise<PRResult> {
+  const { data: { user } } = await supabase.auth.getUser()
+  const userId = user?.id ?? ''
   const est1RM = calculateEst1RM(weightKg, reps)
 
   const existing = await db.personalRecords
     .where('[userId+exerciseName]')
-    .equals(['', exerciseName])
+    .equals([userId, exerciseName])
     .first()
 
   const previousBest = existing?.estimated1RM ?? null
@@ -29,8 +33,8 @@ export async function checkPR(exerciseName: string, weightKg: number, reps: numb
   if (isPR) {
     const now = new Date().toISOString()
     const record: PersonalRecord = {
-      id: crypto.randomUUID(),
-      userId: '',
+      id: existing?.id ?? crypto.randomUUID(),
+      userId,
       sessionId,
       exerciseName,
       weightKg,
@@ -42,8 +46,10 @@ export async function checkPR(exerciseName: string, weightKg: number, reps: numb
 
     if (existing) {
       await db.personalRecords.update(existing.id, record)
+      await queueSync('personal_records', 'UPDATE', existing.id, record as unknown as Record<string, unknown>)
     } else {
       await db.personalRecords.add(record)
+      await queueSync('personal_records', 'INSERT', record.id, record as unknown as Record<string, unknown>)
     }
   }
 
@@ -64,4 +70,9 @@ export async function checkSessionPRs(sessionId: UUID): Promise<PRResult[]> {
   }
 
   return results
+}
+
+export async function deletePR(id: string): Promise<void> {
+  await db.personalRecords.delete(id)
+  await queueSync('personal_records', 'DELETE', id, {})
 }

@@ -1,5 +1,6 @@
 import imageCompression from 'browser-image-compression'
 import { db } from '@/db'
+import { queueSync } from './syncEngine'
 import type { SessionMedia, MediaTag } from '@/types'
 
 const CF_WORKER_URL = import.meta.env.VITE_CF_WORKER_URL as string
@@ -60,6 +61,7 @@ export async function uploadPhoto(file: File, sessionId: string, tag: MediaTag):
   }
 
   await db.sessionMedia.add(media)
+  await queueSync('session_media', 'INSERT', media.id, media as unknown as Record<string, unknown>)
   return media
 }
 

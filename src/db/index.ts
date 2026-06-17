@@ -3,7 +3,8 @@ import type {
   Exercise, Session, ExerciseLog, SetLog, CardioLog, SessionMedia,
   PersonalRecord, BodyStat, LearningItem, LearningMedia,
   Collection, CollectionItem, Template, TemplateExercise,
-  Program, ProgramSplit, UserProfile, SyncQueueItem,
+  Program, ProgramSplit, UserProfile, SyncQueueItem, ExerciseDefault,
+  ProgressMedia,
 } from '@/types'
 
 export class FormaDB extends Dexie {
@@ -23,6 +24,8 @@ export class FormaDB extends Dexie {
   learningMedia!: Table<LearningMedia>
   collections!: Table<Collection>
   collectionItems!: Table<CollectionItem>
+  exerciseDefaults!: Table<ExerciseDefault>
+  progressMedia!: Table<ProgressMedia>
   profile!: Table<UserProfile>
   syncQueue!: Table<SyncQueueItem>
 
@@ -48,6 +51,38 @@ export class FormaDB extends Dexie {
       collectionItems: '[collectionId+learningItemId], collectionId, learningItemId',
       profile: 'id',
       syncQueue: '++id, table, operation, recordId, queuedAt, attempts',
+    })
+
+    this.version(2).stores({
+      exercises: 'id, name, canonicalName, category, *primaryMuscles, *exerciseType, isCustom, source, userId',
+    })
+
+    this.version(3).stores({}).upgrade(async (tx) => {
+      // Clear all programs/splits/templates to force re-seed with updated data
+      await tx.table('programs').clear()
+      await tx.table('programSplits').clear()
+      await tx.table('templates').clear()
+      await tx.table('templateExercises').clear()
+    })
+
+    this.version(4).stores({}).upgrade(async (tx) => {
+      // Re-clear in case v3 upgrade failed with startsWith
+      await tx.table('programs').clear()
+      await tx.table('programSplits').clear()
+      await tx.table('templates').clear()
+      await tx.table('templateExercises').clear()
+    })
+
+    this.version(5).stores({
+      exerciseDefaults: 'id, userId, exerciseId, programId',
+    })
+
+    this.version(6).stores({
+      progressMedia: 'id, userId, mediaDate, categoryTag, bodyPartTag, sessionId, exerciseName',
+    })
+
+    this.version(7).stores({
+      personalRecords: 'id, userId, &[userId+exerciseName], achievedDate, sessionId',
     })
   }
 }

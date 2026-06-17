@@ -23,6 +23,7 @@ export interface Exercise {
   primaryMuscles: MuscleGroup[]
   secondaryMuscles: MuscleGroup[]
   defaultEquipment: EquipmentType
+  exerciseType: ExerciseTypeTag[]
   isCompound: boolean
   isCustom: boolean
   source: ExerciseSource
@@ -31,6 +32,12 @@ export interface Exercise {
 
 export type ExerciseCategory = 'strength' | 'cardio' | 'mobility' | 'plyometric' | 'other'
 export type ExerciseSource = 'seeded' | 'user_added' | 'api'
+
+export type ExerciseTypeTag =
+  | 'warmup' | 'cooldown' | 'mobility' | 'activation'
+  | 'compound' | 'isolation' | 'cardio' | 'core' | 'full_body'
+  | 'upper_body' | 'lower_body' | 'push' | 'pull'
+  | 'hinge' | 'squat' | 'carry'
 
 export type MuscleGroup =
   | 'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps'
@@ -110,7 +117,7 @@ export interface Session {
 export type SessionType = 'strength' | 'cardio' | 'mixed' | 'mobility'
 export type SessionStatus = 'in_progress' | 'completed' | 'abandoned'
 export type EnergyLevel = 1 | 2 | 3 | 4 | 5
-export type SessionStartSource = 'program_suggestion' | 'template' | 'scratch' | 'quick_start'
+export type SessionStartSource = 'program_suggestion' | 'manual_split' | 'different_program' | 'template' | 'scratch' | 'quick_start' | 'backdated'
 
 // ── Exercise Logs ────────────────────────────
 export interface ExerciseLog {
@@ -240,6 +247,9 @@ export type BodyPartTag =
   | 'chest' | 'back' | 'shoulders' | 'biceps' | 'triceps'
   | 'forearms' | 'core_abs' | 'glutes' | 'quads' | 'hamstrings'
   | 'calves' | 'full_body' | 'cardio' | 'general'
+  | 'type_warmup' | 'type_cooldown' | 'type_mobility'
+  | 'type_upper_warmup' | 'type_shoulder_warmup' | 'type_lower_warmup'
+  | 'type_activation' | 'type_stretch'
 
 export type ContentTypeTag =
   | 'form_tip' | 'exercise_demo' | 'machine_guide'
@@ -268,6 +278,45 @@ export interface CollectionItem {
   collectionId: UUID
   learningItemId: UUID
   orderIndex: number
+}
+
+// ── Progress Media ───────────────────────────
+export type MediaCategoryTag = 'body_progress' | 'form_check' | 'pump_shot' | 'session_moment' | 'measurement'
+export type BodyPartTagMedia = 'chest' | 'back' | 'shoulders' | 'arms' | 'abs' | 'legs' | 'glutes' | 'full_body'
+export type AngleTag = 'front' | 'back' | 'side_left' | 'side_right'
+export type StorageTypeMedia = 'r2' | 'external_link'
+export type ProgressMediaType = 'body_photo' | 'form_check_photo' | 'session_moment' | 'form_check_video' | 'progress_video'
+
+export interface ProgressMedia {
+  id: UUID
+  userId: UUID
+  mediaDate: string
+  mediaType: ProgressMediaType
+  storageType: StorageTypeMedia
+  url: string
+  thumbnailUrl: string | null
+  r2Key: string | null
+  fileSizeBytes: number | null
+  categoryTag: MediaCategoryTag
+  bodyPartTag: BodyPartTagMedia | null
+  angleTag: AngleTag | null
+  exerciseName: string | null
+  caption: string | null
+  sessionId: UUID | null
+  uploadedAt: string
+  createdAt: string
+  updatedAt: string
+}
+
+// ── Exercise Defaults ─────────────────────────
+export interface ExerciseDefault {
+  id: UUID
+  userId: UUID
+  exerciseId: string | null      // UUID for specific exercise, '__global__' for global, null not used
+  programId: UUID | null        // null = applies to all programs
+  defaultReps: number
+  defaultWeightKg: number | null
+  createdAt: string
 }
 
 // ── Sync Queue ───────────────────────────────

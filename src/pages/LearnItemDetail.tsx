@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Trash2, ExternalLink } from 'lucide-react'
+import { ArrowLeft, Trash2, ExternalLink, FolderPlus } from 'lucide-react'
 import { Badge, Button } from '@/components/ui'
+import { AssignCollectionSheet } from '@/components/learn/Collections'
 import { db } from '@/db'
 import { deleteLearningItem } from '@/services/learningItems'
 import type { LearningItem } from '@/types'
@@ -25,6 +26,7 @@ export default function LearnItemDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const [item, setItem] = useState<LearningItem | null>(null)
+  const [showCollection, setShowCollection] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -90,10 +92,15 @@ export default function LearnItemDetail() {
             <ExternalLink size={16} /> Open
           </Button>
         )}
+        <Button variant="secondary" className="!h-11 !px-4 flex items-center justify-center gap-2" onClick={() => setShowCollection(true)}>
+          <FolderPlus size={16} /> Collection
+        </Button>
         <Button variant="danger" className="!h-11 !w-11 !px-0 flex items-center justify-center" onClick={handleDelete}>
           <Trash2 size={16} />
         </Button>
       </div>
+
+      <AssignCollectionSheet open={showCollection} onClose={() => setShowCollection(false)} itemId={item.id} />
     </div>
   )
 }

@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip } from 'recharts'
 import { Button, Input, Card } from '@/components/ui'
 import { db } from '@/db'
+import { queueSync } from '@/services/syncEngine'
+import { supabase } from '@/lib/supabase'
 import type { BodyStat } from '@/types'
 
 export function BodyStatsTab() {
@@ -12,20 +14,29 @@ export function BodyStatsTab() {
   const load = () => db.bodyStats.orderBy('statDate').toArray().then(setStats)
   useEffect(() => { load() }, [])
 
+  const handleDelete = async (id: string) => {
+    await db.bodyStats.delete(id)
+    await queueSync('body_stats', 'DELETE', id, {})
+    load()
+  }
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!weight) return
+    const { data: { user } } = await supabase.auth.getUser()
     const now = new Date().toISOString()
-    await db.bodyStats.add({
+    const record: BodyStat = {
       id: crypto.randomUUID(),
-      userId: '',
+      userId: user?.id ?? '',
       statDate: now.slice(0, 10),
       weightKg: Number(weight),
       bodyFatPct: null,
       measurements: {},
       notes: null,
       createdAt: now,
-    })
+    }
+    await db.bodyStats.add(record)
+    await queueSync('body_stats', 'INSERT', record.id, record as unknown as Record<string, unknown>)
     setWeight('')
     setShowForm(false)
     load()
@@ -76,9 +87,12 @@ export function BodyStatsTab() {
       {stats.length > 0 && (
         <div className="space-y-1">
           {stats.slice(-5).reverse().map((s) => (
-            <div key={s.id} className="flex justify-between text-sm px-1 py-1.5">
+            <div key={s.id} className="flex justify-between items-center text-sm px-1 py-1.5">
               <span className="text-text-muted">{s.statDate}</span>
-              <span className="font-mono">{s.weightKg} kg</span>
+              <div className="flex items-center gap-3">
+                <span className="font-mono">{s.weightKg} kg</span>
+                <button onClick={() => handleDelete(s.id)} className="text-text-muted text-xs hover:text-red-400">✕</button>
+              </div>
             </div>
           ))}
         </div>

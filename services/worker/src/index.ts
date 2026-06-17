@@ -9,7 +9,7 @@ export default {
     const origin = request.headers.get('Origin') ?? ''
     const corsHeaders: Record<string, string> = {
       'Access-Control-Allow-Origin': env.ALLOWED_ORIGIN,
-      'Access-Control-Allow-Methods': 'POST, PUT, OPTIONS',
+      'Access-Control-Allow-Methods': 'POST, PUT, DELETE, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
     }
 
@@ -55,6 +55,24 @@ export default {
       })
 
       return json({ success: true, publicUrl: `${env.R2_PUBLIC_BASE_URL}/${r2Key}` }, 200, corsHeaders)
+    }
+
+    // GET /file/* — serve files from R2 (for local dev or if no custom domain)
+    if (url.pathname.startsWith('/file/') && request.method === 'GET') {
+      const r2Key = url.pathname.slice('/file/'.length)
+      const object = await env.R2_BUCKET.get(r2Key)
+      if (!object) return new Response('Not found', { status: 404, headers: corsHeaders })
+      const headers = new Headers(corsHeaders)
+      headers.set('Content-Type', object.httpMetadata?.contentType ?? 'image/jpeg')
+      headers.set('Cache-Control', 'public, max-age=31536000')
+      return new Response(object.body, { headers })
+    }
+
+    // DELETE /object/:key — delete file from R2
+    if (url.pathname.startsWith('/object/') && request.method === 'DELETE') {
+      const r2Key = decodeURIComponent(url.pathname.slice('/object/'.length))
+      await env.R2_BUCKET.delete(r2Key)
+      return json({ success: true }, 200, corsHeaders)
     }
 
     return new Response('Not found', { status: 404, headers: corsHeaders })

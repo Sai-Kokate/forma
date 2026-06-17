@@ -6,6 +6,9 @@ import { Input, Button } from '@/components/ui'
 import { getCollections, createCollection, deleteCollection, addItemToCollection, removeItemFromCollection, getCollectionItems } from '@/services/collections'
 import type { Collection } from '@/types'
 
+const GHOST_SUGGESTIONS = ['Squat University', 'Jeff Nippard Chest Series', 'Pre-Leg Day Warmups']
+const COLLECTION_DESCRIPTION = 'A Collection is a curated playlist of learning items — like a folder, but ordered. Use it to group a YouTube series, all your squat tutorials, or everything you want to watch before leg day.'
+
 interface CollectionsRowProps {
   onSelect: (collectionId: string) => void
   selectedId: string | null
@@ -42,6 +45,7 @@ export function CollectionsRow({ onSelect, selectedId }: CollectionsRowProps) {
 
   return (
     <div className="space-y-2">
+      {/* Horizontal scroll of collection cards */}
       <div className="flex gap-2 overflow-x-auto pb-1 -mx-4 px-4 items-center">
         {collections.map((c) => (
           <div key={c.id} className="flex items-center gap-1 shrink-0">
@@ -60,11 +64,22 @@ export function CollectionsRow({ onSelect, selectedId }: CollectionsRowProps) {
         </button>
       </div>
 
+      {/* Create collection sheet */}
       {showCreate && (
-        <div className="flex gap-2">
+        <div className="bg-surface-800 border border-surface-600 rounded-2xl p-4 space-y-3">
+          <p className="text-xs text-text-muted italic leading-relaxed">{COLLECTION_DESCRIPTION}</p>
           <Input placeholder="Collection name" value={newName} onChange={(e) => setNewName(e.target.value)} className="!h-9 text-xs" />
-          <Button variant="primary" className="!w-auto !h-9 !px-3" onClick={handleCreate}>Add</Button>
-          <Button variant="ghost" className="!h-9" onClick={() => setShowCreate(false)}>✕</Button>
+          <div className="flex gap-1.5 flex-wrap">
+            {GHOST_SUGGESTIONS.map((s) => (
+              <button key={s} onClick={() => setNewName(s)} className="text-[10px] px-2 py-1 bg-surface-700 rounded-full text-text-muted">
+                {s}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <Button variant="primary" className="!w-auto !h-9 !px-3" onClick={handleCreate}>Create</Button>
+            <Button variant="ghost" className="!h-9" onClick={() => setShowCreate(false)}>Cancel</Button>
+          </div>
         </div>
       )}
     </div>
@@ -81,13 +96,12 @@ interface AssignCollectionSheetProps {
 export function AssignCollectionSheet({ open, onClose, itemId }: AssignCollectionSheetProps) {
   const [collections, setCollections] = useState<Collection[]>([])
   const [assigned, setAssigned] = useState<Set<string>>(new Set())
+  const [newName, setNewName] = useState('')
 
   useEffect(() => {
     if (!open) return
-    getCollections().then(setCollections)
-    getCollectionItems('').then() // placeholder
-    // Load which collections this item belongs to
     getCollections().then(async (cols) => {
+      setCollections(cols)
       const assignedIds = new Set<string>()
       for (const col of cols) {
         const items = await getCollectionItems(col.id)
@@ -107,6 +121,15 @@ export function AssignCollectionSheet({ open, onClose, itemId }: AssignCollectio
     }
   }
 
+  const handleCreateAndAdd = async () => {
+    if (!newName.trim()) return
+    const col = await createCollection(newName.trim())
+    await addItemToCollection(col.id, itemId)
+    setNewName('')
+    setCollections((prev) => [...prev, col])
+    setAssigned((prev) => new Set(prev).add(col.id))
+  }
+
   return (
     <BottomSheet open={open} onClose={onClose}>
       <div className="p-5 space-y-3">
@@ -120,6 +143,12 @@ export function AssignCollectionSheet({ open, onClose, itemId }: AssignCollectio
             </span>
           </button>
         ))}
+        <div className="flex gap-2 pt-2">
+          <Input placeholder="Create new collection..." value={newName} onChange={(e) => setNewName(e.target.value)} className="!h-9 text-xs" />
+          <Button variant="primary" className="!w-auto !h-9 !px-3" onClick={handleCreateAndAdd} disabled={!newName.trim()}>
+            <Plus size={14} />
+          </Button>
+        </div>
       </div>
     </BottomSheet>
   )
