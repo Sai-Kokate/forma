@@ -24,3 +24,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+### Kiro ###
+.kiro/*
+!.kiro/steering/
+.kiro/steering/**
+!.kiro/steering/*.md
+!.kiro/steering/**/*.md
+!.kiro/settings/*
+docs/**/*.md
